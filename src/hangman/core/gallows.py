@@ -83,8 +83,8 @@ class Gallows:
 
     def add_part(self, num: int = 1) -> None:
         """Advance the wrong-guess counter and reset the part animation index."""
-        if self.life < len(self.ORDER):
-            self.life += num
+        if self.life < MAX_LIVES:
+            self.life = min(self.life + num, MAX_LIVES)
             self.idx = 0
 
     @property

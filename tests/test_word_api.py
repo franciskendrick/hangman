@@ -20,16 +20,16 @@ def test_is_valid_word():
 
 
 def test_sanitize_hint_filters_and_truncates():
-    assert sanitize_hint("astronomy!") == "ASTRONOMY"
-    assert sanitize_hint("  solar   system  ") == "SOLAR SYSTEM"
-    assert sanitize_hint("very long category name here", max_len=14) == "VERY LONG"
-    assert sanitize_hint("supercalifragilistic", max_len=10) == "SUPERCALIF"
+    assert sanitize_hint("space!") == "SPACE"
+    assert sanitize_hint("  ice   age  ") == "ICE AGE"
+    assert sanitize_hint("very long category name here", max_len=7) == "VERY"
+    assert sanitize_hint("astronomy", max_len=7) == "ASTRONO"
 
 
 def test_fetch_puzzle_success_from_datamuse():
     responses = {
         "random-word-api": ["no", "ice-cream", "pluto"],
-        "rel_trg=pluto": [{"word": "astronomy"}, {"word": "space"}],
+        "rel_trg=pluto": [{"word": "space"}, {"word": "orbit"}],
         "rel_syn=pluto": [{"word": "planet"}],
     }
 
@@ -43,7 +43,7 @@ def test_fetch_puzzle_success_from_datamuse():
     puzzle = service.fetch_puzzle()
 
     assert puzzle.word == "PLUTO"
-    assert puzzle.hint1 == "ASTRONOMY"
+    assert puzzle.hint1 == "SPACE"
     assert puzzle.hint2 == "PLANET"
     assert puzzle.source == "api"
 
@@ -55,7 +55,7 @@ def test_fetch_puzzle_avoids_duplicate_word_and_hints():
         if "rel_trg=guitar" in url:
             return [{"word": "guitar"}, {"word": "music"}]
         if "rel_syn=guitar" in url:
-            return [{"word": "music"}, {"word": "strings"}]
+            return [{"word": "music"}, {"word": "chord"}]
         return []
 
     service = WordAPIService(fetch_json=fake_fetch)
@@ -63,7 +63,7 @@ def test_fetch_puzzle_avoids_duplicate_word_and_hints():
 
     assert puzzle.word == "GUITAR"
     assert puzzle.hint1 == "MUSIC"
-    assert puzzle.hint2 == "STRINGS"
+    assert puzzle.hint2 == "CHORD"
 
 
 def test_fetch_puzzle_falls_back_to_dictionary_pos():

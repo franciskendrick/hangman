@@ -18,7 +18,7 @@ DICTIONARY_URL = "https://api.dictionaryapi.dev/api/v2/entries/en"
 
 MIN_WORD_LENGTH = 4
 MAX_WORD_LENGTH = 10
-MAX_HINT_LENGTH = 14
+MAX_HINT_LENGTH = 10
 DEFAULT_TIMEOUT = 4.0
 
 
@@ -33,18 +33,18 @@ class WordPuzzle:
 
 
 FALLBACK_PUZZLES: tuple[WordPuzzle, ...] = (
-    WordPuzzle("PLUTO", "ASTRONOMY", "PLANET", source="fallback"),
-    WordPuzzle("PYTHON", "CODING", "SERPENT", source="fallback"),
-    WordPuzzle("GUITAR", "MUSIC", "STRINGS", source="fallback"),
+    WordPuzzle("PLUTO", "SPACE", "PLANET", source="fallback"),
+    WordPuzzle("PYTHON", "CODING", "SNAKE", source="fallback"),
+    WordPuzzle("GUITAR", "MUSIC", "CHORD", source="fallback"),
     WordPuzzle("PYRAMID", "EGYPT", "TOMB", source="fallback"),
-    WordPuzzle("COMPASS", "NAVIGATION", "NORTH", source="fallback"),
-    WordPuzzle("VOLCANO", "GEOLOGY", "LAVA", source="fallback"),
+    WordPuzzle("COMPASS", "MAP", "NORTH", source="fallback"),
+    WordPuzzle("VOLCANO", "EARTH", "LAVA", source="fallback"),
     WordPuzzle("LANTERN", "LIGHT", "LAMP", source="fallback"),
     WordPuzzle("GLACIER", "ICE", "FROZEN", source="fallback"),
     WordPuzzle("ORCHARD", "TREES", "FRUIT", source="fallback"),
     WordPuzzle("ANCHOR", "SHIP", "HARBOR", source="fallback"),
-    WordPuzzle("PHOENIX", "MYTH", "REBIRTH", source="fallback"),
-    WordPuzzle("QUARTZ", "MINERAL", "CRYSTAL", source="fallback"),
+    WordPuzzle("PHOENIX", "MYTH", "FIRE", source="fallback"),
+    WordPuzzle("QUARTZ", "ROCK", "GEM", source="fallback"),
     WordPuzzle("CANYON", "VALLEY", "GORGE", source="fallback"),
     WordPuzzle("CIPHER", "SECRET", "CODE", source="fallback"),
     WordPuzzle("FALCON", "BIRD", "HAWK", source="fallback"),

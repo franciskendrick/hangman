@@ -9,9 +9,16 @@ from hangman.ui.font import Font
 from hangman.ui.interactables import Interactable
 from hangman.utils import palette_swap
 
+# Hangman's leftmost part (head/left_leg) starts at x=63; leave a 1px gap (x=62)
+MAX_BOOKMARK_RIGHT_X = 62
+BOOKMARK_WIDTH = 8
+MAX_HINT_TEXT_WIDTH = MAX_BOOKMARK_RIGHT_X - BOOKMARK_WIDTH - 1
+
+HINT_PENALTIES = (2, 3)
+
 
 class Hint(Interactable, Font):
-    """Manages the hint trigger button and two sliding hint bookmarks."""
+    """Manages the hint trigger button, sliding bookmarks, and body-part penalties."""
 
     def __init__(self, hint1: str, hint2: str) -> None:
         Interactable.__init__(self)
@@ -40,15 +47,23 @@ class Hint(Interactable, Font):
             wd * WINDOW_SCALE,
             ht * WINDOW_SCALE,
         )
-        # [status (0=idle, 1=hover, 2=exhausted), rect, hitbox]
+        # [status (0=idle, 1=hover, 2=disabled/exhausted), rect, hitbox]
         self.button: list = [0, rect, hitbox]
+
+    def _fit_hint_to_width(self, hint_text: str) -> str:
+        """Trim ``hint_text`` if needed so the bookmark never overlaps the gallows."""
+        text = hint_text.strip()
+        while text and self.get_size(text)[0] > MAX_HINT_TEXT_WIDTH:
+            text = text[:-1].rstrip()
+        return text
 
     def init_bookmarks(self, hints: list[str]) -> None:
         """Create off-screen bookmark surfaces for the given ``hints``."""
         ys = (13, 21)
         self.hints: list[list] = []
 
-        for hint_text, y in zip(hints, ys):
+        for raw_hint, y in zip(hints, ys):
+            hint_text = self._fit_hint_to_width(raw_hint)
             wd, ht = self.get_size(hint_text)
             surf_wd, surf_ht = (wd + 1, ht + 2)
             hint_display = pygame.Surface((surf_wd, surf_ht))
@@ -62,9 +77,33 @@ class Hint(Interactable, Font):
 
         self.bookmark_image = self.spritesets["bookmark"]
         self.bookmark_rects = [
-            pygame.Rect(rect.x + rect.w, rect.y, 8, 7)
+            pygame.Rect(rect.x + rect.w, rect.y, BOOKMARK_WIDTH, 7)
             for _, _, _, rect in self.hints
         ]
+
+    def next_hint_cost(self) -> int | None:
+        """Return the body-part penalty for the next unshown hint, or None if all shown."""
+        for hint_data, cost in zip(self.hints, HINT_PENALTIES):
+            if not hint_data[0]:
+                return cost
+        return None
+
+    def can_use_hint(self, current_life: int, max_lives: int, is_game_over: bool) -> bool:
+        """Return True if a hint is available and using it will not kill the player."""
+        if is_game_over:
+            return False
+        cost = self.next_hint_cost()
+        if cost is None:
+            return False
+        return (current_life + cost) < max_lives
+
+    def update_availability(self, current_life: int, max_lives: int, is_game_over: bool) -> None:
+        """Enable or disable the hint button based on remaining lives and game state."""
+        if self.can_use_hint(current_life, max_lives, is_game_over):
+            if self.button[0] == 2:
+                self.button[0] = 0
+        else:
+            self.button[0] = 2
 
     def draw(self, display: pygame.Surface) -> None:
         """Draw the hint button and animate/draw both hint bookmarks."""
@@ -89,20 +128,27 @@ class Hint(Interactable, Font):
         if status != 2:
             self.button[0] = 1 if self.mouse_ishover(hitbox) else 0
 
-    def handle_mousebuttondown(self, mouse_pos: tuple[int, int]) -> bool:
-        """Reveal the next hidden hint if the button was clicked."""
+    def handle_mousebuttondown(
+        self,
+        mouse_pos: tuple[int, int],
+        current_life: int,
+        max_lives: int,
+        is_game_over: bool,
+    ) -> int:
+        """Reveal the next hidden hint if allowed; return its body-part penalty (0 if none)."""
         _, _, hitbox = self.button
         if not hitbox.collidepoint(mouse_pos):
-            return False
+            return 0
+        if not self.can_use_hint(current_life, max_lives, is_game_over):
+            return 0
 
-        for hint_data in self.hints:
+        for hint_data, cost in zip(self.hints, HINT_PENALTIES):
             if not hint_data[0]:  # is_showed
                 hint_data[0] = True
-                if all(h[0] for h in self.hints):
-                    self.button[0] = 2
-                return True
+                self.update_availability(current_life + cost, max_lives, is_game_over)
+                return cost
 
-        return False
+        return 0
 
     def restart(self, hint1: str, hint2: str) -> None:
         """Reset hint button and bookmarks for a new puzzle."""

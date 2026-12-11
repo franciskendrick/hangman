@@ -16,7 +16,7 @@ from hangman.config import (
     WINDOW_SIZE,
     WINDOW_WIDTH,
 )
-from hangman.core import Gallows, Word
+from hangman.core import Gallows, MAX_LIVES, Word
 from hangman.services import WordAPIService, WordPuzzle
 from hangman.ui import Font, Hint, Keys, Restart
 
@@ -70,6 +70,9 @@ class HangmanApp:
         self.word.restart(puzzle.word)
         self.keys.restart()
         self.hint.restart(puzzle.hint1, puzzle.hint2)
+        self.hint.update_availability(
+            self.gallows.life, MAX_LIVES, self.gallows.is_game_over
+        )
         self.is_loading = False
 
     def _apply_guess(self, letter: str | None) -> None:
@@ -80,6 +83,9 @@ class HangmanApp:
             self.gallows.correct_guess += 1
         else:
             self.gallows.add_part()
+        self.hint.update_availability(
+            self.gallows.life, MAX_LIVES, self.gallows.is_game_over
+        )
 
     def _handle_events(self) -> bool:
         for event in pygame.event.get():
@@ -97,7 +103,17 @@ class HangmanApp:
 
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mouse_pos = event.pos
-                self.hint.handle_mousebuttondown(mouse_pos)
+                penalty = self.hint.handle_mousebuttondown(
+                    mouse_pos,
+                    self.gallows.life,
+                    MAX_LIVES,
+                    self.gallows.is_game_over,
+                )
+                if penalty > 0:
+                    self.gallows.add_part(penalty)
+                    self.hint.update_availability(
+                        self.gallows.life, MAX_LIVES, self.gallows.is_game_over
+                    )
 
                 if self.gallows.is_game_over:
                     if self.restart_btn.handle_mousebuttondown(mouse_pos):
