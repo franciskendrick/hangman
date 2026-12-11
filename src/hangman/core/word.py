@@ -50,8 +50,31 @@ class Word:
         """Return True when every letter in the word has been revealed."""
         return "_" not in self.word_displayed
 
-    def draw(self, display: pygame.Surface, font: Font | None = None) -> None:
+    def draw(
+        self,
+        display: pygame.Surface,
+        font: Font | None = None,
+        *,
+        is_won: bool = False,
+        is_lost: bool = False,
+    ) -> None:
         """Render the current masked/revealed word onto ``display``."""
         renderer = font or self._font
-        if renderer is not None:
-            renderer.render_font(display, "".join(self.word_displayed), self.pos)
+        if renderer is None:
+            return
+
+        if is_won:
+            renderer.render_font(display, "".join(self.word_displayed), self.pos, color="green")
+            return
+
+        if is_lost:
+            x, y = self.pos
+            x_offset = 0
+            for target_char, shown_char in zip(self.word, self.word_displayed):
+                color = "black" if shown_char != "_" else "red"
+                renderer.render_font(display, target_char, (x + x_offset, y), color=color)
+                char_wd, _ = renderer.character_dimensions.get(target_char, (0, 0))
+                x_offset += char_wd + renderer.character_spacing
+            return
+
+        renderer.render_font(display, "".join(self.word_displayed), self.pos)

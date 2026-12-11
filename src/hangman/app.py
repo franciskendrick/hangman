@@ -148,7 +148,11 @@ class HangmanApp:
             self.hint.draw(self.display)
             if self.gallows.is_game_over:
                 self.restart_btn.draw(self.display)
-            self.word.draw(self.display)
+            self.word.draw(
+                self.display,
+                is_won=self.gallows.is_won,
+                is_lost=self.gallows.is_lost,
+            )
 
         scaled = pygame.transform.scale(self.display, DISPLAY_SIZE)
         self.win.blit(scaled, (0, 0))
