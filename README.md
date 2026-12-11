@@ -35,8 +35,28 @@ hangman
 python -m hangman
 ```
 
+## Word & Hints API Specification
+
+The `WordAPIService` ([`src/hangman/services/word_api.py`](src/hangman/services/word_api.py)) fetches a `WordPuzzle(word, hint1, hint2, source)` asynchronously on startup and on each restart:
+
+1. **Word Selection**:
+   - Requests a batch of 6 candidate words from `https://random-word-api.herokuapp.com/word?number=6`.
+   - Filters candidates to ASCII `A–Z` words between **4 and 10 characters** (`MIN_WORD_LENGTH = 4`, `MAX_WORD_LENGTH = 10`), excluding the previous round's word.
+2. **Hint Generation**:
+   - **Hint 1 (Topic / Trigger)**: Queries Datamuse (`https://api.datamuse.com/words?rel_trg=<word>&max=8`), falling back to means-like (`ml=<word>`).
+   - **Hint 2 (Synonym / Clue)**: Queries Datamuse (`https://api.datamuse.com/words?rel_syn=<word>&max=8`), falling back to `ml=<word>`, and then to the Free Dictionary API (`https://api.dictionaryapi.dev/api/v2/entries/en/<word>`) for `partOfSpeech` (e.g., `NOUN`, `VERB`).
+   - **Formatting & Width Guard**: Hints are uppercased, filtered to the pixel font's supported character set (`A–Z`, `0–9`, `-`, `'`, `:`, `_`, space), capped at **10 characters** (`MAX_HINT_LENGTH = 10`), and trimmed in `Hint` if their rendered width exceeds **53px** so the bookmark stops at `x = 61` (1px before the hangman).
+3. **Offline Fallback**:
+   - If the network is unavailable, times out (`DEFAULT_TIMEOUT = 4.0s`), or no candidate yields two hints, `WordAPIService` selects a puzzle from the curated `FALLBACK_PUZZLES` list.
+
 ## Running Tests
 
 ```bash
 pytest
 ```
+
+## Recommendations
+
+- **Improve Hint Quality & Deduplication**: Some API-returned hints can still be unhelpful—for example, Hint 1 and Hint 2 may be identical or near-synonyms, or a hint may be the target word itself (or a plural/stem variant of it). Adding stem/substring filtering (e.g., rejecting hints that share a root with the target word or with each other) or switching to an LLM-based hint generator would make clues consistently distinct and meaningful.
+- **Persistent Stats / Scoreboard**: Track win/loss streaks and hints used per session.
+- **Difficulty Modes**: Allow selecting word length ranges or hint-penalty presets.
